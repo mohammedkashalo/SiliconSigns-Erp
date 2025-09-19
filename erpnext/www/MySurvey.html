@@ -1,0 +1,331 @@
+<div style="display: none;">
+    {% include "templates/web.html" %}
+</div>
+
+<div class="survey-container">
+    <div class="survey-card">
+        <h2 class="survey-title">{{ survey.survey_name }}</h2>
+        <p class="survey-desc">{{ survey.description }}</p>
+
+        <div id="survey-question">
+            <!-- first question will load here -->
+        </div>
+
+        <div id="survey-controls" class="survey-controls">
+            <button id="prev-btn" class="btn btn-outline" style="display:none;">← Previous</button>
+            <button id="next-btn" class="btn btn-primary">Next →</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    body {
+        background: #f9fafb;
+        font-family: "Inter", sans-serif;
+    }
+
+    .survey-container {
+        max-width: 650px;
+        margin: 40px auto;
+        padding: 20px;
+    }
+
+    .survey-card {
+        background: #fff;
+        border-radius: 16px;
+        padding: 30px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        transition: transform 0.2s;
+    }
+
+    .survey-card:hover {
+        transform: translateY(-2px);
+    }
+
+    .survey-title {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 8px;
+        color: #1e293b;
+        text-align: center;
+    }
+
+    .survey-desc {
+        font-size: 1rem;
+        color: #64748b;
+        margin-bottom: 20px;
+        text-align: center;
+    }
+
+    h4 {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-bottom: 16px;
+        color: #334155;
+    }
+
+    ul.list-group {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    ul.list-group li {
+        background: #f8fafc;
+        margin-bottom: 10px;
+        border-radius: 10px;
+        padding: 12px 16px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: 1px solid #e2e8f0;
+    }
+
+    ul.list-group li:hover {
+        background: #e0f2fe;
+        border-color: #38bdf8;
+    }
+
+    ul.list-group input[type="radio"] {
+        margin-right: 10px;
+        transform: scale(1.2);
+        accent-color: #0ea5e9;
+        /* nice blue */
+    }
+
+    textarea.form-control {
+        width: 100%;
+        min-height: 120px;
+        padding: 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        resize: vertical;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+
+    textarea.form-control:focus {
+        border-color: #38bdf8;
+        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3);
+    }
+
+    .survey-controls {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 20px;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        border-radius: 12px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        transition: all 0.2s;
+    }
+
+    .rating-row {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+        flex-wrap: wrap;
+    }
+
+    .rating-label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 35px;
+        height: 35px;
+        border: 2px solid #ddd;
+        border-radius: 50%;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .rating-label input {
+        display: none;
+        /* hide default radio */
+    }
+
+    .rating-label span {
+        font-weight: 500;
+    }
+
+    .rating-label:hover {
+        background-color: #f0fdf4;
+        border-color: #10b981;
+    }
+
+    .rating-label input:checked+span {
+        color: #fff;
+        background: #10b981;
+        border-radius: 50%;
+        padding: 5px 10px;
+    }
+
+    .btn-primary {
+        background: linear-gradient(90deg, #0ea5e9, #0284c7);
+        color: #fff;
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(90deg, #0284c7, #0369a1);
+    }
+
+    .btn-outline {
+        background: #fff;
+        border: 2px solid #94a3b8;
+        color: #475569;
+    }
+
+    .btn-outline:hover {
+        background: #f1f5f9;
+        border-color: #64748b;
+    }
+</style>
+
+<script>
+    let questions = {{ questions | tojson }};
+    console.log("question", questions)
+    let current = 0;
+    let responses = {};
+    let history = [];
+
+    function renderQuestion(index) {
+        let q = questions[index];
+        let html = `<h4>${q.question}</h4>`;
+
+        if (q.question_type === "Rating (1–10)") {
+            html += `<div class="d-flex flex-wrap gap-2 rating-row">`;
+            for (let i = 1; i <= 10; i++) {
+                html += `<label class="rating-label">
+                            <input type="radio" name="answer" value="${i}">
+                            <span>${i}</span>
+                         </label>`;
+            }
+            html += `</div>`;
+        }
+        else if (q.question_type === "Single Select") {
+            html += `<ul class="list-group">`;
+            (q.options || "").split(",").forEach(opt => {
+                let trimmed = opt.trim();
+                html += `<li onclick="selectAnswer('${trimmed}')">
+                            <label>
+                                <input type="radio" name="answer" value="${trimmed}"> ${trimmed}
+                            </label>
+                         </li>`;
+            });
+            html += `</ul>`;
+        }
+        else if (q.question_type === "Long Text") {
+            html += `<textarea class="form-control" name="answer" placeholder="Type your response here..."></textarea>`;
+        }
+
+        document.getElementById("survey-question").innerHTML = html;
+        document.getElementById("prev-btn").style.display = index > 0 ? "inline-block" : "none";
+        document.getElementById("next-btn").innerText = (index === questions.length - 1) ? "Submit" : "Next";
+    }
+
+    function selectAnswer(val) {
+        let el = document.querySelector(`[name="answer"][value="${val}"]`);
+        if (el) el.checked = true;
+    }
+
+    function saveAnswer(index) {
+        console.log("questions,",questions)
+        let q = questions[index];
+        let answer = document.querySelector("[name='answer']:checked")?.value ||
+            document.querySelector("[name='answer']")?.value;
+
+        if (!answer) {
+            alert("Please select/enter an answer.");
+            return false;
+        }
+
+        // Save in responses object using code (Q1, Q2…)
+        responses[q.code] = isNaN(answer) ? answer : Number(answer);
+        console.log("Responses so far:", responses);
+
+        // frappe.call({
+        //     method: "erpnext.api.save_response",
+        //     args: {
+        //         survey: "{{ survey.name }}",
+        //         question: q.question,
+        //         answer: answer
+        //     },
+        //     callback: function (r) {
+        //         if (!r.exc) {
+        //             console.log("Response saved:", r.message);
+        //         }
+        //     }
+        // });
+
+        return true;
+    }
+
+    // ✅ Evaluate condition string (replace Q1, Q2… with actual answers)
+    function checkCondition(expr) {
+    if (!expr) return true; // no condition = always show
+
+    let parsed = expr
+        .replace(/AND/gi, "&&")
+        .replace(/OR/gi, "||")
+        .replace(/([^<>!])=([^=])/g, "$1==$2");
+
+    // Replace Q1, Q2 etc. with actual response values
+    parsed = parsed.replace(/\bQ\d+\b/g, match => {
+        if (responses[match] !== undefined) {
+            return JSON.stringify(responses[match]);
+        }
+        return "undefined"; // unanswered yet
+    });
+
+    try {
+        return eval(parsed);
+    } catch (e) {
+        console.error("Condition parse error:", expr, "→", parsed, e);
+        return false;
+    }
+}
+
+
+    // ✅ Find next question that passes its condition
+    function findNextIndex(start) {
+        console.log("llll")
+        for (let i = start + 1; i < questions.length; i++) {
+            console.log("questions[i].condition", questions[i].condition)
+            if (checkCondition(questions[i].condition)) {
+                return i;
+            }
+        }
+        return -1; // no more
+    }
+
+    document.getElementById("next-btn").addEventListener("click", () => {
+        if (!saveAnswer(current)) return;
+
+        history.push(current);
+
+        let nextIndex = findNextIndex(current);
+        if (nextIndex !== -1) {
+            current = nextIndex;
+            renderQuestion(current);
+        } else {
+            document.querySelector(".survey-container").innerHTML =
+                `<div class="survey-card" style="text-align:center;">
+                    <h3 style="color:#059669;">🎉 Thank you for completing the survey!</h3>
+                    <p>Your feedback helps us improve.</p>
+                </div>`;
+        }
+    });
+
+    document.getElementById("prev-btn").addEventListener("click", () => {
+        if (history.length > 0) {
+        current = history.pop();
+        renderQuestion(current);
+    }
+    });
+
+    renderQuestion(current);
+</script>
