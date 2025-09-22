@@ -346,9 +346,9 @@ doc_events = {
 			"erpnext.portal.utils.set_default_role",
 		],
 	},
-	  "File": {
-        "after_insert": "erpnext.google_drive_upload.after_insert_file"
-    },
+	#   "File": {
+    #     "after_insert": "erpnext.google_drive_upload.after_insert_file"
+    # },
 	"Communication": {
 		"on_update": [
 			"erpnext.support.doctype.service_level_agreement.service_level_agreement.on_communication_update",

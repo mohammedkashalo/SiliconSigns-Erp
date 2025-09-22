@@ -219,6 +219,9 @@ def create_variant(item, args, use_template_image=False):
 
 	make_variant_item_code(template.item_code, template.item_name, variant)
 
+	variant.save()
+	frappe.db.commit()
+
 	return variant
 
 
