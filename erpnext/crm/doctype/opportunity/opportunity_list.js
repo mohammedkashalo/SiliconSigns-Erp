@@ -8,6 +8,7 @@ frappe.listview_settings["Opportunity"] = {
 		return indicator;
 	},
 	onload: function (listview) {
+		frappe.set_route('List', 'Opportunity', 'Kanban', 'Sales');
 		var method = "erpnext.crm.doctype.opportunity.opportunity.set_multiple_status";
 
 		listview.page.add_menu_item(__("Set as Open"), function () {
